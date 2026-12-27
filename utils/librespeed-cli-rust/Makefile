@@ -8,30 +8,32 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=librespeed-cli-rust
-PKG_VERSION:=1.2.0
-PKG_RELEASE:=2
+PKG_VERSION:=1.3.1
+PKG_RELEASE:=1
 
-PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
-PKG_SOURCE_URL:=https://codeload.github.com/librespeed/speedtest-cli-rust/tar.gz/refs/tags/v$(PKG_VERSION)?
-PKG_HASH:=14362549f3f210b6aa6cd1f06bf00e115f9f82519cff756264718f8f1bd53b2b
-PKG_BUILD_DIR:=$(BUILD_DIR)/speedtest-cli-rust-$(PKG_VERSION)
+PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION)-vendor.tar.zst
+PKG_SOURCE_URL:=@OPENWRT
+PKG_SOURCE_PROTO:=cargo-vendor-github
+PKG_VENDOR_REPO:=librespeed/speedtest-cli-rust
+PKG_VENDOR_TAG:=v$(PKG_VERSION)
+PKG_VENDOR_HASH:=56a2a21401819725b695c9c9d0875dea6087709f0e7f85b1e60773b688715caa
+PKG_HASH:=18cdefbf21c3aadeeea9a353a60f873870ebc18b65b3bcd8fcb7812af280abe1
 
 PKG_MAINTAINER:=Josef Schlehofer <pepe.schlehofer@gmail.com>
 PKG_LICENSE:=LGPL-3.0-only
 PKG_LICENSE_FILES:=LICENSE
 
-PKG_BUILD_DEPENDS:=rust/host
 PKG_BUILD_PARALLEL:=1
 
 include $(INCLUDE_DIR)/package.mk
-include ../../lang/rust/rust-package.mk
+include $(INCLUDE_DIR)/rust-package.mk
 
 define Package/librespeed-cli-rust
   SECTION:=utils
   CATEGORY:=Utilities
   TITLE:=Command line client for LibreSpeed (Rust)
   URL:=https://github.com/librespeed/speedtest-cli-rust
-  DEPENDS:=$(RUST_ARCH_DEPENDS) +libopenssl
+  DEPENDS:=$(RUST_PKG_DEPENDS) +libopenssl
   PROVIDES:=@librespeed-cli
   CONFLICTS:=librespeed-cli
   DEFAULT_VARIANT:=1
@@ -46,10 +48,9 @@ define Package/librespeed-cli-rust/description
   /usr/bin/librespeed-cli, hence the conflict.
 endef
 
-# rustls' default crypto backend, ring, does build here, but it has no assembly
-# for big-endian PowerPC and falls back to its portable C: on mpc85xx its
-# AES-GCM measured under half of libopenssl's throughput. libopenssl is in the
-# image anyway, so linking against it is both faster and one TLS stack fewer.
+# The default, rustls with AWS-LC, has no assembly for big-endian PowerPC and
+# would run portable C there. libopenssl has it and other packages share it, so
+# link against that. HTTP/2 is a default feature too and is left out with it.
 RUST_PKG_FEATURES:=native-tls
 CARGO_PKG_ARGS+= --no-default-features
 
